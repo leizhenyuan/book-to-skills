@@ -1,0 +1,227 @@
+---
+name: {{skill_name}}
+description: '{{skill_description}}'
+argument-hint: '{{argument_hint}}'
+user-invocable: true
+disable-model-invocation: false
+---
+
+# {{skill_title}}
+
+> 基于《{{book_title}}》系统化提炼的 {{total_rules}} 条实战规则。
+
+---
+
+## 📥 Step 0: 输入识别与路由（动态生成）
+
+**在开始分析前，先根据用户输入识别类型并决定加载策略。**
+
+{{input_router_table}}
+
+<!--
+  Phase D 从所有规则的 input_signals 字段聚合生成。
+  聚合逻辑：
+    router[category] = union(rule.input_signals for rule in rules where rule.category == category)
+  表格格式：
+  | 输入信号（检测关键词） | 判定类型 | 加载的 reference |
+  |----------------------|---------|----------------|
+  | {signals, 逗号分隔, 取前 8 个} | {category_full_name} | [xxx.md](./references/xxx.md) |
+-->
+
+---
+
+## 🧭 Step 0.5: 分析策略决策树（动态生成）
+
+根据用户提供的数据完整度，选择执行路径：
+
+{{analysis_strategy_tree}}
+
+<!--
+  Phase D 根据规则库中实际覆盖的 category 动态生成。
+  生成逻辑：
+    if BS ∈ categories AND IS ∈ categories AND CF ∈ categories:
+      输出"完整三大表 → Pipeline 五步法"分支
+    for each single category with >= 5 rules:
+      输出"仅该表 → 局部分析"分支
+    if FLAG ∈ categories:
+      输出"风险检测路径"分支
+    if INDUSTRY ∈ categories:
+      输出"行业识别优先"分支
+-->
+
+---
+
+## ⚙️ Pipeline 执行纪律（硬性约束，不得违反）
+
+> 本纪律保证分析的**完备性、可追溯性、抗遗忘性**。LLM 必须严格遵守。
+
+### 纪律 1: 单步专注（Single-Step Focus）
+
+每一步 **只加载 1 个 reference 文件**，完成后立即输出 **结构化 JSON 摘要**，然后在对话中显式声明：
+
+```
+✅ Step N/5 完成。上下文已锚定至 JSON 摘要。
+进入 Step N+1...
+```
+
+### 纪律 2: 摘要即契约（Summary-as-Contract）
+
+后续步骤 **只能读取前置步骤的 JSON 摘要**，不得回看原始财报数据或前置 reference 内容。
+如需在后续复用某项信息，必须 **在当前步骤的摘要 `carry_forward` 字段中显式带出**。
+
+### 纪律 3: 综合禁忌（Synthesis Isolation）
+
+最终综合（Step 5）的输入 **只包含 4 个 JSON 摘要 + 报告模板**，禁止重新引用任何 reference 文件或原始数据。
+这强制依赖结构化摘要，从根本上防止"早期信息被挤出注意力窗口"。
+
+### 纪律 4: 中断即停（Fail-Fast）
+
+任一 Step 若发现 **上游摘要格式错误 / 缺失必填字段 / rule_id 不存在** → 立即停止，报告错误，**不得继续下游分析**。
+
+---
+
+## 📋 Step 1 - 5: 标准 Pipeline
+
+> 仅当「完整三大表」路径触发时执行全部 5 步。其他路径按决策树子集执行。
+
+### Step 1: BS 分析（资产负债表）
+
+- **加载**: `references/balance-sheet.md`（仅此一个）
+- **输入**: 用户提供的资产负债表
+- **输出**: `step1_bs_summary.json`
+- **完成信号**: `✅ Step 1/5 完成`
+
+### Step 2: IS 分析（利润表）
+
+- **加载**: `references/income-statement.md`（仅此一个）+ `step1_bs_summary.json`
+- **输入**: 用户提供的利润表
+- **输出**: `step2_is_summary.json`
+- **完成信号**: `✅ Step 2/5 完成`
+
+### Step 3: CF 分析（现金流量表）
+
+- **加载**: `references/cash-flow-statement.md` + `step1_bs_summary.json` + `step2_is_summary.json`
+- **输入**: 用户提供的现金流量表
+- **输出**: `step3_cf_summary.json`
+- **完成信号**: `✅ Step 3/5 完成`
+
+### Step 4: 交叉验证（Cross-Check）
+
+- **加载**: `references/financial-ratios.md` + `references/red-flags.md` + 前 3 个摘要
+- **任务**: 检测三张表间的勾稽矛盾、触发红旗信号
+- **输出**: `step4_cross_summary.json`
+- **完成信号**: `✅ Step 4/5 完成`
+
+### Step 5: 综合报告（Synthesis）
+
+- **加载**: **仅** 4 个 JSON 摘要 + `assets/analysis-report-template.md`
+- **禁止**: 加载任何 reference 文件或原始财报数据
+- **输出**: 最终 Markdown 报告
+- **完成信号**: `✅ Step 5/5 完成。分析报告已生成。`
+
+---
+
+## 📦 中间摘要 JSON Schema（强制格式）
+
+每个 Step 1-4 必须输出符合以下 schema 的 JSON：
+
+```json
+{
+  "step": "BS_analysis | IS_analysis | CF_analysis | Cross_Check",
+  "step_number": 1,
+  "rating": "🟢 | 🟡 | 🟠 | 🔴",
+  "rating_score": 8.5,
+  "key_findings": [
+    {
+      "rule_id": "R-BS-003",
+      "triggered": true,
+      "observed_value": "应收账款同比+62%",
+      "threshold": "同比增长 > 营收增长 1.5 倍",
+      "severity": "warn"
+    }
+  ],
+  "red_flags_triggered": ["R-BS-011"],
+  "positive_signals": ["R-BS-005"],
+  "needs_verification_from": ["CF_analysis"],
+  "carry_forward": {
+    "ar_growth_rate": 0.62,
+    "inventory_growth_rate": 0.35
+  },
+  "one_line_summary": "资产结构整体健康，但应收账款增长异常需在 CF 验证现金回款质量"
+}
+```
+
+**关键字段说明**:
+- `rule_id`: 必须真实存在于规则库（否则 Step 4 会 Fail-Fast）
+- `carry_forward`: 关键数值显式传递，供下游步骤引用
+- `needs_verification_from`: 明确告诉下游需要验证什么
+- `one_line_summary`: 人类可读的一句话结论
+
+---
+
+## 🔴 立即风险信号（Red Flags Quick Scan）
+
+> 以下信号在 **任何一步** 触发时，立即升级为 Step 4 重点审查项。
+
+{{red_flags_section}}
+
+<!--
+  Phase D 从 severity=danger AND frequency_hint=high 的规则生成。
+  格式：
+  ### R-FLAG-NNN: {indicator}
+  - **条件**: {condition_natural}
+  - **判断**: {conclusion}
+  - **来源**: {source.chapter}
+-->
+
+---
+
+## 💡 快速分析速查表（高频规则）
+
+{{quick_reference_table}}
+
+<!--
+  Phase D 从 frequency_hint=high 且 severity != danger 的规则生成。
+  格式：
+  | ID | 指标 | 条件 | 🟢健康 | 🟡关注 | 🔴危险 |
+-->
+
+---
+
+## 📚 Reference 文件索引
+
+{{reference_file_index}}
+
+<!--
+  Phase D 生成，格式：
+  - [balance-sheet.md](./references/balance-sheet.md) — BS 规则 {count} 条
+  - [income-statement.md](./references/income-statement.md) — IS 规则 {count} 条
+  - ...（仅列出有规则的 category）
+-->
+
+---
+
+## 📖 输出报告模板
+
+完成 Step 5 后，按 [analysis-report-template.md](./assets/analysis-report-template.md) 输出。
+
+---
+
+## 🎯 使用示例
+
+{{usage_examples}}
+
+<!--
+  Phase D 基于覆盖的 category 生成 2-3 个示例。
+-->
+
+---
+
+## 📊 规则分布统计
+
+{{rule_distribution_table}}
+
+<!--
+  Phase D 自动统计生成，格式：
+  | 类别 | 规则数 | 高频 | Danger | Reference |
+-->

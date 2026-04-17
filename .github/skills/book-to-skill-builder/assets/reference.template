@@ -1,0 +1,94 @@
+# {{ref_title}}
+
+> {{ref_one_liner}}
+
+---
+
+## 🎯 本 Reference 的适用场景（动态生成）
+
+{{applicable_scope}}
+
+<!--
+  Phase D 生成规则：
+  适用于：
+    - 聚合 category 内所有规则的 input_signals 前 6 个 → "当用户提供包含 [...] 的数据时"
+  不适用于：
+    - 列出其他 category 的 reference 文件链接，说明"如果用户问的是 X → 跳到 Y"
+  前置信息需求：
+    - 根据 category 特性（如 BS 需要 2 年趋势；CF 需要单期数据即可）生成
+-->
+
+---
+
+## 📐 触发信号（Input Signals）
+
+以下关键词或科目出现时，加载本 reference：
+
+{{input_signals_list}}
+
+<!--
+  Phase D 聚合本 category 内所有规则的 input_signals，去重后输出为 bullet list。
+-->
+
+---
+
+## 📊 关键指标对照速查表
+
+{{quick_table_rows}}
+
+<!--
+  Phase D 从本 category 内的 rules 生成。
+  列：| ID | 指标 | 条件 | 🟢健康 | 🟡关注 | 🔴危险 | 来源 |
+-->
+
+---
+
+## 📚 详细规则（按 severity 分组）
+
+### 🔴 Danger 级规则
+
+{{danger_rules}}
+
+### 🟡 Warn 级规则
+
+{{warn_rules}}
+
+### 🔵 Info 级规则
+
+{{info_rules}}
+
+<!--
+  Phase D 按 severity 分组，每条规则格式：
+  
+  #### R-{CAT}-{NNN}: {indicator}
+  
+  - **触发条件**: {condition_natural}
+  - **形式化**: `{condition_formal}`（如有）
+  - **结论**: {conclusion}
+  - **依据**: {rationale}（如有）
+  - **原文**: > {source.excerpt} —— {source.chapter}
+  - **示例**: {example_in_book}（如有）
+  - **依赖规则**: {depends_on}（如有）
+-->
+
+---
+
+## 🔗 交叉引用
+
+本 reference 中的以下规则需与其他 reference 联动分析：
+
+{{cross_reference_list}}
+
+<!--
+  Phase D 检查 depends_on 字段，生成：
+  - R-BS-003 → 需与 [R-CF-001](./cash-flow-statement.md) 联动
+-->
+
+---
+
+## ⚠️ 输出要求（返回 Pipeline 主流程）
+
+完成本 reference 的分析后，**必须**输出符合 SKILL.md 中定义的 JSON 摘要 schema。
+**禁止** 输出自由文本段落作为中间结论。
+
+完成信号：`✅ Step {N}/5 完成`
