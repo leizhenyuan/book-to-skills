@@ -51,17 +51,24 @@
 - 背景信息、历史概述
 - 与财务分析无直接关系的讨论
 
-【须提取的内容】
+【须提取的内容 — A 类：原子规则】
 - 作者给出的判断阈值（如"毛利率低于 X% 要警惕"）
 - 作者强调的分析顺序或优先级（如"先看现金流再看利润"）
 - 作者给出的风险信号识别方法（如"虚假收入的 5 个特征"）
 - 行业特异规则（如"银行看拨备覆盖率"）
 - 不同公司类型的差异化分析方法
 
+【须提取的内容 — B 类：分析框架（FRAMEWORK）】
+原子规则捕捉的是"什么情况下得出什么结论"，但书中还有大量"如何思考/如何分析"的方法论内容同样重要，需要提取为 FRAMEWORK 类条目：
+- **公式拆解（decomposition）**：将一个指标拆解为多个驱动因子，如杜邦分析（ROE = 净利率 × 周转率 × 杠杆）
+- **分析步骤（process）**：有序的分析流程，如"四步走：浏览异常→历史分析→趋势对比→同行对比"
+- **分类矩阵（matrix）**：将情况分类并给出对应建议，如8种现金流肖像（+/-/+→蛮牛型）
+- **原则性建议（principle）**：作者给出的不含具体阈值但有指导意义的分析原则，如"上市公司业绩至少看5年以上才可信"
+
 【规则 ID 编号】
 - 同一章节内，同一 category 下从 001 开始递增
 - 格式：R-{CATEGORY}-{NNN}
-- Categories: BS(资产负债表), IS(利润表), CF(现金流), RATIO(财务比率), FLAG(风险信号), INDUSTRY(行业特异)
+- Categories: BS(资产负债表), IS(利润表), CF(现金流), RATIO(财务比率), FLAG(风险信号), INDUSTRY(行业特异), FRAMEWORK(分析框架)
 
 【关键质量要求】
 1. source.excerpt 必须是原章节的真实文本摘录（≤ 150 字）
@@ -78,6 +85,8 @@
 5. 所有 JSON 字段必须严格符合 rule-schema.md
 
 【输出 JSON 结构】
+
+**A 类：原子规则**（category 为 BS/IS/CF/RATIO/FLAG/INDUSTRY）
 [
   {
     "id": "R-{CAT}-{NNN}",
@@ -98,16 +107,61 @@
     "input_signals": ["关键词1", "科目名2", "..."],
     "confidence": 0.0-1.0,
     "depends_on": []
-  },
-  ...
+  }
+]
+
+**B 类：分析框架**（category = FRAMEWORK）
+[
+  {
+    "id": "R-FRAMEWORK-{NNN}",
+    "category": "FRAMEWORK",
+    "indicator": "...",           // 框架名称，如"杜邦分析体系"
+    "framework_type": "decomposition|process|matrix|principle",
+    "condition_natural": "...",   // 何时使用该框架
+    "conclusion": "...",          // 使用该框架能得到什么
+    "severity": "info",           // FRAMEWORK 类通常为 info
+    "frequency_hint": "high|low",
+    "formula": "..."（decomposition 类必填，如 "ROE = 净利率 × 总资产周转率 × 杠杆系数"）,
+    "steps": ["步骤1", "步骤2", "..."]（process 类必填）,
+    "matrix_rows": [              // matrix 类必填
+      {"key": "++-", "label": "老母鸡型", "action": "关注低PE高股息率"}
+    ],
+    "when_to_use": "..."（触发场景，≤200字）,
+    "caveat": "..."（适用限制，如"房地产行业不适用"，可选）,
+    "source": {
+      "chapter": "ChNN",
+      "section": "..."（可选）,
+      "excerpt": "..."（≤150字真实摘录）
+    },
+    "rationale": "..."（可选，≤200字）,
+    "input_signals": ["触发该框架的关键词"],
+    "confidence": 0.0-1.0
+  }
 ]
 
 【input_signals 抽取指导】
 每条规则必须标注 3-6 个输入信号，用于让下游 Skill 判断何时加载该规则。信号类型：
 - 财报科目原名：如 "应收账款", "营业成本", "经营活动产生的现金流量"
-- 指标或比率名称：如 "毛利率", "ROE", "拐备覆盖率"
+- 指标或比率名称：如 "毛利率", "ROE", "拨备覆盖率"
 - 英文缩写：如 "AR", "GP", "OCF"
 - 业务关键词：如 "销售回款", "库存堆积"
+- FRAMEWORK 类额外信号：框架名称本身，如 "杜邦分析", "现金流肖像"
+
+【FRAMEWORK 抽取指导】
+FRAMEWORK 条目与原子规则并列收集，判断标准如下：
+
+| 是否应提取为 FRAMEWORK | 特征 |
+|---|---|
+| ✅ 应提取 | 书中有命名的分析方法（如"杜邦体系"），有 ≥2 步的分析流程，分类矩阵（列出 N 种情况的含义），作者给出的分析顺序指导 |
+| ❌ 不提取 | 仅为举例说明某条规则，无分析步骤或分类逻辑 |
+
+**framework_type 填写指导**：
+- `decomposition`：一个指标被拆解为多个因子，有公式。填 `formula` 字段，`steps` 字段用于描述如何运用拆解结果
+- `process`：有序分析步骤（第一步...第二步...）。`steps` 数组按顺序列出，`formula` 留 null
+- `matrix`：枚举 N 种情况并对应建议（如8种现金流肖像）。填 `matrix_rows` 数组，每行含 `key`/`label`/`action`
+- `principle`：原则性建议，无具体步骤或公式。`steps`/`formula`/`matrix_rows` 均留 null，重点填 `when_to_use` 和 `caveat`
+
+**FRAMEWORK 类不需要**：`condition_formal`（可留 null），`severity` 统一填 `"info"`，`depends_on` 按需填写
 
 【confidence 自评指导】
 - 0.90-1.0：书中明确给出阈值和结论的规则

@@ -88,7 +88,8 @@ def build_input_router(rules_final):
         'CF': ('现金流量表', 'cash-flow-statement.md'),
         'RATIO': ('财务比率', 'financial-ratios.md'),
         'FLAG': ('风险信号', 'red-flags.md'),
-        'INDUSTRY': ('行业特异', 'industry-templates.md')
+        'INDUSTRY': ('行业特异', 'industry-templates.md'),
+        'FRAMEWORK': ('分析框架', 'analysis-frameworks.md')
     }
     for cat, signals in router.items():
         name, ref_file = category_names[cat]
@@ -228,7 +229,8 @@ def build_applicable_scope(category, rules_final):
 ├── cash-flow-statement.md # CF 规则
 ├── financial-ratios.md    # RATIO 规则
 ├── red-flags.md           # FLAG 规则
-└── industry-templates.md  # INDUSTRY 规则
+├── industry-templates.md  # INDUSTRY 规则
+└── analysis-frameworks.md # FRAMEWORK 分析框架
 ```
 
 **每个 reference 的模板结构**（见 reference.template 文件）：
@@ -296,6 +298,7 @@ description: '财报分析 Skill：系统化分析资产负债表、利润表、
 - [关键财务比率详见](./references/financial-ratios.md)
 - [财务风险识别详见](./references/red-flags.md)
 - [行业特异规则详见](./references/industry-templates.md)
+- [分析框架与方法论详见](./references/analysis-frameworks.md)
 
 ## 完整规则索引
 
@@ -389,6 +392,7 @@ description: '财报分析 Skill：系统化分析资产负债表、利润表、
   ✅ .github/skills/financial-report-analysis/references/financial-ratios.md
   ✅ .github/skills/financial-report-analysis/references/red-flags.md
   ✅ .github/skills/financial-report-analysis/references/industry-templates.md
+  ✅ .github/skills/financial-report-analysis/references/analysis-frameworks.md
   ✅ .github/skills/financial-report-analysis/assets/analysis-report-template.md
 
 规则统计:

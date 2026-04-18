@@ -24,8 +24,8 @@
     },
     "category": {
       "type": "string",
-      "enum": ["BS", "IS", "CF", "RATIO", "FLAG", "INDUSTRY"],
-      "description": "规则分类：BS=资产负债表, IS=利润表, CF=现金流, RATIO=财务比率, FLAG=风险信号, INDUSTRY=行业差异"
+      "enum": ["BS", "IS", "CF", "RATIO", "FLAG", "INDUSTRY", "FRAMEWORK"],
+      "description": "规则分类：BS=资产负债表, IS=利润表, CF=现金流, RATIO=财务比率, FLAG=风险信号, INDUSTRY=行业差异, FRAMEWORK=分析框架/方法论"
     },
     "indicator": {
       "type": "string",
@@ -105,6 +105,43 @@
       "type": "array",
       "items": {"type": "string", "pattern": "^R-[A-Z]{2,3}-[0-9]{3}$"},
       "description": "依赖的其他规则 ID（可选），用于跨规则联动分析"
+    },
+    "framework_type": {
+      "type": ["string", "null"],
+      "enum": ["decomposition", "process", "matrix", "principle", null],
+      "description": "仅 FRAMEWORK 类使用。decomposition=公式拆解（如杜邦）, process=分析步骤（如四步走）, matrix=分类框架（如8种现金流肖像）, principle=原则性建议"
+    },
+    "formula": {
+      "type": ["string", "null"],
+      "maxLength": 300,
+      "description": "仅 FRAMEWORK/decomposition 类使用。核心公式或等式，如 'ROE = 净利率 × 总资产周转率 × 杠杆系数'"
+    },
+    "steps": {
+      "type": ["array", "null"],
+      "items": {"type": "string"},
+      "description": "仅 FRAMEWORK/process 类使用。有序的分析步骤列表"
+    },
+    "matrix_rows": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {"type": "string"},
+          "label": {"type": "string"},
+          "action": {"type": "string"}
+        }
+      },
+      "description": "仅 FRAMEWORK/matrix 类使用。分类矩阵的每一行，如8种现金流肖像"
+    },
+    "when_to_use": {
+      "type": ["string", "null"],
+      "maxLength": 200,
+      "description": "仅 FRAMEWORK 类使用。触发该框架的场景描述，如'分析ROE变化原因时'"
+    },
+    "caveat": {
+      "type": ["string", "null"],
+      "maxLength": 200,
+      "description": "仅 FRAMEWORK 类使用。适用限制或例外，如'房地产行业不适用'"
     }
   }
 }
@@ -121,6 +158,7 @@
   - `RATIO` = Financial Ratios（财务比率通用）
   - `FLAG` = Red Flags（财务造假/风险信号）
   - `INDUSTRY` = Industry-specific（行业特殊规则）
+  - `FRAMEWORK` = Analysis Framework（分析框架/方法论）
 
 - **NNN 序号**：3 位数字，同类内唯一，如 `001, 002, ..., 999`
 
@@ -140,6 +178,7 @@
 | RATIO | `references/financial-ratios.md` | 通用比率、系统性指标 |
 | FLAG | `references/red-flags.md` | 财务造假识别、风险预警 |
 | INDUSTRY | `references/industry-templates.md` | 行业专项、差异化分析 |
+| FRAMEWORK | `references/analysis-frameworks.md` | 分析方法论、步骤框架、分类矩阵 |
 
 ### `severity: "info" | "warn" | "danger"`
 

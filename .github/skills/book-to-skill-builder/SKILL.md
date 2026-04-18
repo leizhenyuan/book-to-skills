@@ -200,7 +200,8 @@ disable-model-invocation: false
 │   ├── cash-flow-statement.md
 │   ├── financial-ratios.md
 │   ├── red-flags.md
-│   └── industry-templates.md
+│   ├── industry-templates.md
+│   └── analysis-frameworks.md
 ├── assets/
 │   └── analysis-report-template.md
 └── 文件清单
